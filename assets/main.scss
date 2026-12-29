@@ -95,10 +95,8 @@ img { max-width: 100%; height: auto; }
   position: fixed;
   left: 0;
   right: 0;
-  background: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  border-bottom: 0;
+  // Solid at the top too, so contour lines never run through the name.
+  background: $bg;
   transition: background 0.3s, border-color 0.3s;
 
   &.is-scrolled {
@@ -129,6 +127,16 @@ img { max-width: 100%; height: auto; }
   font-size: 1rem;
   letter-spacing: 0.22em;
   color: $bright;
+}
+
+.brand__sub {
+  margin-left: 0.9em;
+  padding-left: 1em;
+  border-left: 1px solid $line;
+  font-weight: 500;
+  font-size: 0.85rem;
+  letter-spacing: 0.14em;
+  color: $muted;
 }
 
 .site-nav {
@@ -200,7 +208,15 @@ img { max-width: 100%; height: auto; }
   letter-spacing: 0.01em;
   text-transform: uppercase;
   color: $bright;
+  width: fit-content;
+  max-width: 100%;
   margin: 0 0 1.75rem;
+  padding: 0.14em 0.18em 0.12em;
+  background: $bg;
+  // Same stroke as the heavier contour lines (1.1 units at 26% black), scaled the
+  // way the 960x540 contour drawing is scaled to cover the window.
+  // A shadow, because browsers round border widths to whole pixels.
+  box-shadow: 0 0 0 #{"max(calc(1.1 * 100vw / 960), calc(1.1 * 100vh / 540))"} #c9c9c9;
 }
 
 .hero__tagline {
@@ -234,6 +250,48 @@ img { max-width: 100%; height: auto; }
   padding-top: 5rem;
   padding-bottom: 0;
 }
+
+.projects .label { margin-bottom: 0.75rem; }
+
+.projects__intro {
+  font-size: 1.15rem;
+  color: $bright;
+  margin: 0 0 1.75rem;
+}
+
+.project-index {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0 2rem;
+  list-style: none;
+  margin: 0 0 3rem;
+  padding: 0;
+
+  a {
+    display: block;
+    padding: 0.8rem 0;
+    border-top: 1px solid $line;
+    color: $text;
+    font-size: 0.95rem;
+    line-height: 1.45;
+    text-decoration: none;
+
+    &:hover strong { color: $accent; }
+  }
+
+  strong {
+    display: block;
+    font-family: $display;
+    font-weight: 600;
+    font-size: 1.15rem;
+    letter-spacing: 0.08em;
+    color: $bright;
+  }
+}
+
+.projects,
+.project,
+.about { scroll-margin-top: 4.5rem; }
 
 .project {
   display: grid;
@@ -601,12 +659,21 @@ img { max-width: 100%; height: auto; }
   .wrap,
   .post-content { padding-left: 1.25rem; padding-right: 1.25rem; }
 
-  .site-header__inner { min-height: 3.75rem; }
+  .site-header__inner {
+    flex-wrap: wrap;
+    gap: 0.2rem 1rem;
+    min-height: 3.75rem;
+    padding-top: 0.6rem;
+    padding-bottom: 0.6rem;
+  }
   .brand { font-size: 0.85rem; letter-spacing: 0.18em; }
-  .site-nav { gap: 0.9rem; }
+  .brand__sub { font-size: 0.7rem; letter-spacing: 0.08em; margin-left: 0.4em; padding-left: 0.7em; }
+  .brand { white-space: nowrap; }
+  .site-nav { gap: 1.25rem; }
   .site-nav a { font-size: 0.75rem; letter-spacing: 0.14em; }
 
   .hero { min-height: 78vh; padding: 7rem 0 3.5rem; }
+  .hero__title { font-size: clamp(2.4rem, 12vw, 5.5rem); }
 
   .about { padding-top: 3rem; padding-bottom: 4rem; }
 

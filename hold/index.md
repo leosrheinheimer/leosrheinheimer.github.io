@@ -9,10 +9,10 @@ model_viewer: true
 
 *The rig, with washers taped on at the 300 mm hole.*
 
-HOLD is one motorized joint with an arm on it. I used it to test whether I could predict, from
-statics, how much torque it takes to hold a known load at a given angle. I committed the prediction
-to the repo before running the sweep, so I couldn't change it after seeing the data. It was off by
-about a factor of two. Most of this page is about finding out why, which came down to gearbox
+HOLD is one motorized joint with an arm on it, built to test whether statics can predict the torque
+needed to hold a known load at a given angle. I committed the prediction to the repo before running
+the sweep, so it couldn't change after the data came in. Measured torque was about twice the
+prediction. Most of this page is about finding out why, and most of the gap turned out to be gearbox
 friction at breakaway.
 
 <nav class="toc" markdown="1">
@@ -24,8 +24,8 @@ friction at breakaway.
 - [The rig](#rig)
 - [Software](#software)
 - [The prediction](#prediction)
-- [The miss](#miss)
-- [Why (I think) it missed](#why-it-missed)
+- [Measured vs. predicted](#measured-vs-predicted)
+- [Where the gap came from](#where-the-gap-came-from)
 - [What I'd do differently](#what-id-do-differently)
 
 </nav>
@@ -41,13 +41,13 @@ friction at breakaway.
 
 | Spec | |
 |---|---|
-| Motor | JGA25-370 12 V gearmotor (from Amazon), 150 RPM |
-| Encoder | Motor side, 1245.5 ticks per output turn (measured) |
+| Motor | JGA25-370 12 V gearmotor, 150 RPM |
+| Encoder | Motor side, 1245.5 ticks per revolution of the output shaft (measured) |
 | Electronics | Raspberry Pi Pico (MicroPython), Cytron MD10C, bench supply at 12 V |
 | Arm | Printed PLA, 49.03 g, load holes every 50 mm from 150 to 300 mm |
 | Position loop | PI, about 85 Hz, ±2° hold band |
 | Zeroing | Servo-driven pin, repeatable to 0.6° |
-| Result | Prediction missed by 41 to 111%; within 22% after correcting for gearbox losses |
+| Result | Measured torque 41 to 111% above prediction; corrected estimate 22% above |
 
 ## Why I built HOLD {#why}
 
@@ -72,7 +72,7 @@ the end: predict the holding torque, measure it, and compare.
 
 ![Top-down view of the baseplate wiring](rig-top.jpg){: .photo}
 
-*The baseplate from above: motor driver on the left, Pico on the breadboard, zero-pin servo in the
+*Top view of the baseplate: motor driver on the left, Pico on the breadboard, zero-pin servo in the
 corner.*
 
 The motor is a 12 V JGA25-370 gearmotor driven by a Cytron MD10C, controlled by a Raspberry Pi Pico
@@ -95,8 +95,8 @@ a hobby servo that swings out to zero the arm and retracts to clear the arm's pa
 
 ## Software {#software}
 
-All of it runs on the Pico. The encoder counts with hard interrupts, and I measured 1245.5 ticks
-per output turn myself because the seller's spec was off by 66%. A PI loop at about 85 Hz holds the
+All of it runs on the Pico. The seller's encoder spec was off by 66%, so I measured it myself:
+1245.5 ticks per revolution of the output shaft. The Pico counts them with hard interrupts. A PI loop at about 85 Hz holds the
 arm at a commanded angle to within ±2°.
 
 On startup, `autoZero` swings the pin out, drives the arm into it until the encoder stops changing,
@@ -125,7 +125,7 @@ If I run everything once unloaded and once loaded, the difference in lift thresh
 torque. I predicted that difference at six angles from 0 to 75°, said it would be within 20%, and
 committed it before the sweep.
 
-## The miss {#miss}
+## Measured vs. predicted {#measured-vs-predicted}
 
 ![Predicted and measured load torque against arm angle](loadTorque.png)
 
@@ -138,12 +138,12 @@ since recalibrating gave a slope within 4% of the original. The motor wasn't hot
 with loaded and unloaded trials back to back made the error bigger, so it wasn't drift either.
 
 It wasn't random scatter. Most sets of trials agreed to within 0.5% duty, and a lot of them were
-identical, while the miss was 2 to 7% duty. It also showed up the same way on both test days.
+identical, while the gap was 2 to 7% duty. It also showed up the same way on both test days.
 
 I left the committed prediction as it was. The point of locking it was to keep me honest, so
 everything below is reported next to it.
 
-## Why (I think) it missed {#why-it-missed}
+## Where the gap came from {#where-the-gap-came-from}
 
 Gears lose some torque to friction, and the loss grows with the load. If the gearbox passes a
 fraction η of the torque, lifting a load takes about load ÷ η from the motor. Going the other way,

@@ -10,7 +10,7 @@ subtitle: Robotic Extension for Autonomous Component Handoff
 laptop running the tuning interface.*
 
 REACH is a 4-DOF robotic arm that picks up a pair of folding steel pliers and hands them to a
-person. It's built mostly from salvaged FIRST Robotics Competition (FRC) parts, from a high school
+person. It's built mostly from salvaged parts from FIRST Robotics Competition (FRC), a high school
 robotics league. A Raspberry Pi runs three joints in closed-loop position control, and an
 electromagnet takes the place of a gripper. I operate it from a web page, clicking through positions
 I taught it by hand. In testing, the pickup and handoff ran end to end.
@@ -68,11 +68,11 @@ design is downstream of what was already on the shelf. The hardware was free, an
 went into electrical problems that came with the parts rather than with my design. Print volume was
 the second constraint, since every structural part had to fit into the bed of my school's printer, a
 Bambu X1C, which decided part orientation before any load analysis did. The third was that the
-software had to stay small enough for me to debug alone, which is why it is one Python process with
-Flask and nothing else, and no ROS. I specified the architecture, chose the control approach, and
-did the mechanical sizing, the encoder calibration, and the PID and gravity compensation tuning. The
-control loop implementation was written with Claude Code against that specification, and the
-debugging was mine.
+software had to stay small enough for me to debug alone, which is why it is one Python process built
+around Flask, and no ROS. I specified the architecture, chose the control approach, and did the
+mechanical sizing, the encoder calibration, and the PID and gravity compensation tuning. The control
+loop implementation was written with Claude Code against that specification, and the debugging was
+mine.
 
 ![Working on the arm](working.jpg)
 
@@ -86,16 +86,15 @@ debugging was mine.
 the only complete record of the assembled machine.*
 
 The original end effector was a two-finger servo-driven gripper, and I iterated two versions of it.
-With about two weeks left before the presentation I asked what I could cut to get a better demo,
-and the answer was the gripper. Swapping it for a single electromagnet dropped three servos along
-with their power draw and mounting. Two of them were the gripper's fingers, and the third was in
-the wrist, which needed a pair to hold the gripper's mass according to the torque figures on the
-servo spec sheet, where the lighter magnet needs only one. It also removed grip-force tuning
-entirely. The main
-reason was that a magnet tolerates positioning error: the base runs a 1.5 degree deadband, and a
-gripper has to close on an object in a specific place while a magnet
-only has to touch metal. The cost is that the arm only picks up ferrous objects, and the tool it
-hands over is a pair of steel pliers.
+With about two weeks left before the presentation I asked what I could cut to get a better demo, and
+the answer was the gripper. Swapping it for a single electromagnet dropped three servos along with
+their power draw and mounting. Two of them were the gripper's fingers, and the third was in the
+wrist, which needed a pair to hold the gripper's mass according to the torque figures on the servo
+spec sheet, where the lighter magnet needs only one. It also removed grip-force tuning entirely. The
+main reason was that a magnet tolerates positioning error: the base only settles to within a
+deadband around its target, and a gripper has to close on an object in a specific place while a magnet only has to touch
+metal. The cost is that the arm only picks up ferrous objects, and the tool it hands over is a pair
+of steel pliers.
 
 ![Servo gripper compared with the electromagnet end effector](gripper-vs-magnet.png)
 
@@ -153,16 +152,15 @@ holding it is printed PLA, which softens at a temperature the magnet itself woul
 so the plastic is what sets the limit. The software tracks magnet on-time and releases
 automatically at three minutes.
 
-The controller is PD with no integral term, computing duty as KP times error, minus KD times
-velocity, plus KG, the extra duty needed to hold the arm up against gravity. I left I at zero throughout, because steady-state error on these joints comes
-from mechanical backlash rather than an unmodeled constant load, and an integrator cannot remove
-backlash. Gravity gets handled by the feedforward term instead.
+The controller is closed-loop on position, with a separate feedforward term, KG, for the extra duty
+needed to hold the arm up against gravity. The encoders sit on the motor side of the gearboxes, so
+backlash after the motor is invisible to the controller and no amount of tuning removes it.
 
 ## Architecture {#architecture}
 
 ![Complete system wiring diagram](wiring.png)
 
-*Complete system wiring. This is a design artifact from partway through the build rather than a
+*Complete system wiring. It dates from about a month before the arm was finished, so it is not a
 record of the machine that shipped. The USB webcam shown was for the computer vision that got cut
 and was never part of the final system, and the shoulder controller is labeled CAN 12 here but ran
 as CAN 31.*
@@ -174,9 +172,9 @@ power bank, and all grounds tie to a common reference.
 
 ![Software architecture diagram](software.png)
 
-*Software architecture. This diagram shows the laptop browser path only. The separate operator
-interface on the Pi's own display was built later, after the school network blocked remote access,
-and does not appear here.*
+*Software architecture, also from about a month before the arm was finished. This diagram shows the
+laptop browser path only. The separate operator interface on the Pi's own display was built later,
+after the school network blocked remote access, and does not appear here.*
 
 The software is one Python process with three background threads. One broadcasts a CAN heartbeat
 frame every 20ms, without which the SPARK MAX controllers fault out after roughly 100ms and stop
@@ -199,14 +197,15 @@ output_deg = motor_deg / gear_ratio * scale
 
 The 16.82 constant was measured empirically over five full rotations rather than taken from a
 datasheet. Scale is 1.0 on the base and shoulder and 360.0 on the elbow, for reasons covered under
-Unresolved. Each joint's control law computes duty as KP times error, minus KD times measured
-velocity, plus KG, clamped to a maximum duty of 12% on all three joints and with a deadband around
-the target. State persists to three JSON files: per-joint gains, the encoder offset at each joint's
-zero position, and named poses.
+Unresolved. Each joint's control law computes duty from position error and measured velocity, plus
+KG, clamped to a maximum duty of 12% on all three joints and with a deadband around the target.
+State persists to three JSON files: per-joint gains, the encoder offset at each joint's zero
+position, and named poses.
 
 ![Flask development interface](ui.png)
 
-*The Flask development interface. It was captured with the motor controllers powered down, which is
+*The Flask development interface, about a month before the arm was finished, so the gains shown are
+not the final ones. It was captured with the motor controllers powered down, which is
 why every live readout shows ??, and before the per-position KG values existed, which is why KG
 reads 0 on all three joints.*
 
@@ -221,23 +220,23 @@ blocked remote access.
 
 ### The shoulder overran and broke its mount.
 
-The biggest failure in this project came when the shoulder joint swung well past where it
-should have stopped and broke its own mount. This happened in the early phases of developing
-position control, and it came down to three problems that would each have been survivable on their
-own. The first was that encoder readings coming through the SPARK MAX and the sparkCAN library were
-off by a large factor. Targeting the shoulder to rotate from 0deg to 30deg, the joint began moving
-and the control interface readout stated "2 degrees" while the arm rapidly swung past 90. The
-second problem follows from the first: because the software believed the joint had barely moved,
-the position controller kept commanding it to drive, and the soft limit never triggered either,
-since it was checking against the same wrong number. Every safety feature that depended on knowing
-where the arm was had been blinded by one bad conversion. The third was that when I hit the space
-bar (my quickly accessible emergency stop), nothing happened. It turns out the "stop" function was
-written before position control existed, and only zeroed duty in manual mode. The shoulder mount
-split along its layer line. The layer orientation had been optimal for normal load on the arm, and
-a runaway joint was a fringe case I had not planned for. I repaired it with CA glue to keep
-testing, printed a beefed-up version with fastener access paths to cut assembly time, rewrote the
-emergency stop to set all motor duty to 0% regardless of mode, and empirically determined the
-encoder-to-degree conversion and hard coded it into the readout.
+The biggest failure in this project came when the shoulder joint swung well past where it should
+have stopped and broke its own mount. This happened in the early phases of developing position
+control, and it came down to three problems that would each have been survivable on their own. The
+first was that encoder readings coming through the SPARK MAX and the sparkCAN library were off by a
+large factor. Targeting the shoulder to rotate from 0deg to 30deg, the joint began moving and the
+control interface readout stated "2 degrees" while the arm rapidly swung past 90. The second problem
+follows from the first: because the software believed the joint had barely moved, the position
+controller kept commanding it to drive, and the soft limit never triggered either, since it was
+checking against the same wrong number. Every safety feature that depended on knowing where the arm
+was had been blinded by one bad conversion. The third was that when I hit the space bar (my quickly
+accessible software stop), nothing happened. It turns out the "stop" function was written before
+position control existed, and only zeroed duty in manual mode. The shoulder mount split along its
+layer line. The layer orientation had been optimal for normal load on the arm, and a runaway joint
+was a fringe case I had not planned for. I repaired it with CA glue to keep testing, printed a
+beefed-up version with fastener access paths to cut assembly time, rewrote the software stop to set
+all motor duty to 0% regardless of mode, and empirically determined the encoder-to-degree conversion
+and hard coded it into the readout.
 
 ### Position hold wouldn't hold.
 
@@ -249,12 +248,11 @@ only closed loop joints carrying a gravitational load, and it was made worse by 
 in the high ratio planetary gearboxes, which meant the encoder could not see several degrees of
 movement at the joint itself. With only days left before the presentation I needed something that
 was guaranteed to work. I considered gravity compensation based on arm mass and joint angle,
-something like KG*cos(theta), which would have been a real step toward inverse kinematics, but I
-could not tune and validate it in the time I had. Instead I empirically determined the additional
-duty required to hold the arm steady at each specific angle I was going to use in the demo, and
-stored those values per position. This worked, and it was the last thing I built before the
-presentation. It is also the reason IK would need to be rebuilt rather than added, since a table of
-hold values only covers positions I already visited.
+something like KG*cos(theta), but I could not tune and validate it in the time I had. Instead I
+empirically determined the additional duty required to hold the arm steady at each specific angle I
+was going to use in the demo, and stored those values per position. This worked, and it was the last
+thing I built before the presentation. It is also why IK would have needed a real gravity model to
+hold its poses, since a table of hold values only covers positions I already visited.
 
 ### Salvaged controllers.
 
@@ -266,28 +264,28 @@ control the SPARK MAXes from Python I had to run them on firmware 24 for the spa
 work, and they were on 26 when I started. The bigger problem was the controllers themselves. I
 pulled spares off a two year old competition robot that had never run brushless motors, which meant
 they were configured for brushed mode, and I could not switch them because my computer will not run
-the old version of REV Hardware Client that is required to do it. I spent a long time trying to
-work around that before eventually getting replacements from the robotics team. Two other units had electrical contact
-problems, most likely from FOD during competition and then sitting untouched for two years. What
-made all of this slow was that I could not trust the status light lookup table to tell me which
-failure I was looking at, so a configuration problem, a contact problem, and a bad motor all
-presented to me the same way, which is that the motor did not spin.
+the old version of REV Hardware Client that is required to do it. I spent a long time trying to work
+around that before eventually getting replacements from the robotics team. Two other units had
+electrical contact problems, most likely from FOD during competition and then sitting untouched for
+two years. What made all of this slow was that I could not trust the status light lookup table to
+tell me which failure I was looking at, so a configuration problem, a contact problem, and a bad
+motor all presented to me the same way, which is that the motor did not spin.
 
 ### Knowing when to stop tuning.
 
-A lesson I learned on this project was to recognize when the hardware is the limiting factor and
-not my tuning ability. This came up most on the base, which swings a much larger moment arm than
-any other joint. Three changes fixed it and I would call them roughly equal contributors: I dropped
-KD, widened the deadband, and cut max duty to 12% of what the motor could actually do. None of
-those are elegant, and together they were enough. The reason there was a floor on how well this
-could be tuned is mechanical: when the motor sits behind a 5:1 planetary feeding a 10:1 turret
-reduction, its encoder does not have a great idea of what is happening fifty turns later at the
-joint. There is only so much you can tune out when the sensor cannot see the thing you are trying
-to correct. Later, once I started tuning specifically for how the arm needed to move in the demo, I
-added a transition pose that pulls the arm back into a standard configuration before the base
-rotates. This keeps the rotational inertia the base sees roughly constant from one move to the
-next, so a single PID profile covers every base rotation instead of needing a profile per pose.
-Whatever the magnet is carrying is not heavy enough to change that meaningfully.
+A lesson I learned on this project was to recognize when the hardware is the limiting factor and not
+my tuning ability. This came up most on the base, which swings a much larger moment arm than any
+other joint. Three changes fixed it and I would call them roughly equal contributors: I dropped KD,
+widened the deadband, and cut max duty to 12% of what the motor could actually do. None of those are
+elegant, and together they were enough. The reason there was a floor on how well this could be tuned
+is mechanical: the encoder is on the motor, so it cannot see the slop in the 5:1 planetary or the
+10:1 turret reduction between it and the joint. There is only so much you can tune out when the
+sensor cannot see the thing you are trying to correct. Later, once I started tuning specifically for
+how the arm needed to move in the demo, I added a transition pose that pulls the arm back into a
+standard configuration before the base rotates. This keeps the rotational inertia the base sees
+roughly constant from one move to the next, so a single PID profile covers every base rotation
+instead of needing a profile per pose. Whatever the magnet is carrying is not heavy enough to change
+that meaningfully.
 
 ## What didn't ship {#what-didnt-ship}
 
@@ -295,9 +293,9 @@ Computer vision got cut about a month in, when it was clear that getting the arm
 working was going to take the whole schedule. The webcam still appears in the wiring diagram above,
 which is where the plan for it stopped.
 
-Inverse kinematics got cut in the last few days. The solver was written and visualized in
-matplotlib during the design phase, and it never ran on the arm. I cut it for time: the presentation
-was days away and I needed something I could demo, so I used set positions instead. The demo needs the arm to
+Inverse kinematics got cut in the last few days. The solver was written and visualized in matplotlib
+during the design phase, and it never ran on the arm. I cut it for time: the presentation was days
+away and I needed something I could demo, so I used set positions instead. The demo needs the arm to
 reach three specific places, and three taught positions do that. What shipped instead is HOME,
 PICKUP, and HANDOFF, captured by physically moving the arm and saving the joint angles.
 
@@ -313,22 +311,20 @@ entirely.
 
 The first thing I would build with more time is continuous gravity compensation. KG is currently a
 value I tuned by hand at each taught position, which works because the arm only ever goes to
-positions I taught it. Replacing it with KG times cosine of the joint angle, so that compensation
-tracks arm angle instead of being looked up, is something IK requires before it can run at all,
-because IK generates arbitrary poses and there is no table entry for a pose the arm has never
-visited.
+positions I taught it. Replacing it with a model that computes the compensation from the angles of
+the arm segments would let the arm hold any pose. IK could run without that, but the arm could not
+hold the poses it generates, because there is no table entry for a pose the arm has never visited.
 
-I would also design the kill path before the first motion command. The kill switch stops all three
-controllers and drops the magnet, and it exists because a printed mount broke. It should have been
-the first thing I implemented.
+I would also design the kill path before the first motion command. The software kill switch stops
+all three controllers and drops the magnet, and it exists because a printed mount broke. It should
+have been the first thing I implemented.
 
-There are two smaller things I would go back and finish. I would budget for salvaged hardware,
-since two weeks went to electrical faults that came with the parts rather than with my design, and
-I planned the schedule as though free hardware was free. And I would finish what I started tuning,
+There are two smaller things I would go back and finish. I would budget for salvaged hardware, since
+two weeks went to electrical faults that came with the parts rather than with my design, and I
+planned the schedule as though free hardware was free. And I would finish what I started tuning,
 since the elbow never got a tuning pass of its own and ran the whole project on the base's gains,
-KP 0.08 and KD 0.014, and since the 180N magnet is dramatic overkill for an arm that hands over a
-pair of pliers. Neither broke anything, but both are places where I stopped at "it works" without
-going back.
+and since the 180N magnet is dramatic overkill for an arm that hands over a pair of pliers. Neither
+broke anything, but both are places where I stopped at "it works" without going back.
 
 The thing I would actually tell someone starting a project like this is to work backwards from the
 deliverable. I spent the early months building this like a tree from the roots up, doing Pi setup,
@@ -361,4 +357,5 @@ A note on sources: the arm was disassembled after the capstone presentation and 
 lost when I reflashed the Pi, so this writeup is reconstructed from CAD, the architecture diagrams,
 the development interface, build photographs, and my own notes.
 
-Built March to May 2026. FRC Team 1452 hardware, Raspberry Pi 4, REV SPARK MAX, NEO v1.1, Python and Flask.
+Built March to May 2026. FRC Team 1452 hardware, Raspberry Pi 4, REV SPARK MAX, NEO v1.1, Python and
+Flask.

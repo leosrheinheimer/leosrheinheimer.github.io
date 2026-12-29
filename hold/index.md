@@ -37,7 +37,8 @@ friction at breakaway.
     allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
 </div>
 
-*One threshold trial. The motor duty goes down 0.25% at a time until the arm breaks loose and falls.*
+*One threshold trial. The motor duty goes down 0.25% at a time until the arm breaks loose and
+falls.*
 
 | Spec | |
 |---|---|
@@ -47,7 +48,7 @@ friction at breakaway.
 | Arm | Printed PLA, 49.03 g, load holes every 50 mm from 150 to 300 mm |
 | Position loop | PI, about 85 Hz, ±2° hold band |
 | Zeroing | Servo-driven pin, repeatable to 0.6° |
-| Result | Measured torque 41 to 111% above prediction; corrected estimate 22% above |
+| Result | Measured torque 41 to 111% above prediction on the first test day and 86 to 164% on the second; corrected estimate 22% above |
 
 ## Why I built HOLD {#why}
 
@@ -57,7 +58,8 @@ Raspberry Pi Pico myself, while still learning Python. I used AI to review
 my code and point out bugs, not to write it. The two scripts that make the final plots are the
 exception: Gemini generated those from my spec.
 
-I wanted a measurable result, so HOLD is a test: predict the holding torque, measure it, and compare.
+I wanted a measurable result, so HOLD is a test: predict the holding torque, measure it, and
+compare.
 
 ## The rig {#rig}
 
@@ -76,7 +78,8 @@ corner.*
 
 The motor is a 12 V JGA25-370 gearmotor driven by a Cytron MD10C, controlled by a Raspberry Pi Pico
 running MicroPython. Everything sits on a printed baseplate screwed to a 2×4, so I could reliably
-clamp it down to the testing bench, and holding torque was measured against a kitchen scale.
+clamp it down to the testing bench, and I calibrated the motor's torque
+against a kitchen scale.
 
 The arm went through four versions. The first was aluminum on a set-screw coupler, which kept
 loosening under the back-and-forth of the position loop (the same thing happened on REACH). A
@@ -133,7 +136,8 @@ committed before the sweep.
 measurement up to the lift measurement on two different days. The dots and the dashed blue line are
 the corrected estimate explained below.*
 
-The measured load torque read 41 to 111% high at every angle. The calibration wasn't the problem,
+The measured load torque read 41 to 111% high on Nov 21, and 86 to 164% high in a re-test on
+Nov 25. The calibration wasn't the problem,
 since recalibrating gave a slope within 4% of the original. The motor wasn't hot, and rerunning
 with loaded and unloaded trials back to back made the error bigger, so it wasn't drift either.
 
@@ -151,7 +155,9 @@ when gravity back-drives the gears, the same friction helps hold the arm up, so 
 to supply about load × η.
 
 That meant the drop threshold should shift by less than the prediction, the opposite of the lift.
-I ran the drop side to check, and it came in 15 to 47% low. Dividing the two shifts puts η between
+I ran the drop side to check, and on
+Nov 25 it came in 15 to 47% low from 0 to 60°. (At 75° the load signal is about the size of the
+noise, so I left that point out.) Dividing the two shifts puts η between
 about 0.45 and 0.65. Multiplying them cancels η out, and the square root of that product, fitted to
 a cosine, comes out 22% above the prediction instead of twice it.
 
@@ -160,10 +166,10 @@ a cosine, comes out 22% above the prediction instead of twice it.
 *Lifting took 11.8 mN·m per percent of duty and dropping took 44.2. My stall calibration, 27.9,
 sits between them.*
 
-The stall calibration didn't catch this because nothing was moving when I took it. With the arm pressed
-against a scale, static friction only resists as much as it has to. At breakaway it's at its limit
-and working against the motor. It's the same gearbox in a different state, and I calibrated in one
-and measured in the other.
+The stall calibration didn't catch this because nothing was moving when I took it. With the arm
+pressed against a scale, static friction only resists as much as it has to. At breakaway it's at its
+limit and working against the motor. It's the same gearbox in a different state, and I calibrated in
+one and measured in the other.
 
 I haven't explained the last 22%. My best guess is that the gearbox loses more torque when the
 motor drives it than when it's back-driven. The full error analysis is

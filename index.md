@@ -1,6 +1,7 @@
 ---
 layout: home
 tagline: Passionate about designing, building and testing robotic hardware.
+status: Boeing Defense, Space & Security intern, summer 2025. Looking for a summer 2027 internship.
 ---
 
 I'm a mechanical engineering student starting at the USC Viterbi School of Engineering in spring

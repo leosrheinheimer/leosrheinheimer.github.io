@@ -226,6 +226,13 @@ img { max-width: 100%; height: auto; }
   margin: 0;
 }
 
+.hero__status {
+  max-width: 36rem;
+  font-size: 1rem;
+  color: $text;
+  margin: 0.5rem 0 0;
+}
+
 // ---- Home: about ----------------------------------------------------------
 
 .about {

@@ -53,12 +53,11 @@ friction at breakaway.
 
 On [REACH](../reach/), my last project, I did the mechanical and electrical work, and most of the
 control code was written by Claude Code from my spec. For HOLD I wrote all of the firmware on the
-Raspberry Pi Pico myself, starting with very little knowledge of Python syntax. I used AI to review
+Raspberry Pi Pico myself, while still learning Python. I used AI to review
 my code and point out bugs, not to write it. The two scripts that make the final plots are the
 exception: Gemini generated those from my spec.
 
-I wanted a project where I could quantify the result, so I set HOLD up as a test with a number at
-the end: predict the holding torque, measure it, and compare.
+I wanted a measurable result, so HOLD is a test: predict the holding torque, measure it, and compare.
 
 ## The rig {#rig}
 
@@ -96,8 +95,8 @@ a hobby servo that swings out to zero the arm and retracts to clear the arm's pa
 ## Software {#software}
 
 All of it runs on the Pico. The seller's encoder spec was off by 66%, so I measured it myself:
-1245.5 ticks per revolution of the output shaft. The Pico counts them with hard interrupts. A PI loop at about 85 Hz holds the
-arm at a commanded angle to within ±2°.
+1245.5 ticks per revolution of the output shaft. The Pico counts them with hard
+interrupts. A PI loop at about 85 Hz holds the arm at a commanded angle to within ±2°.
 
 On startup, `autoZero` swings the pin out, drives the arm into it until the encoder stops changing,
 sets that position to +155.9°, and brings the arm back to level. It repeats to within 0.6°.
@@ -112,7 +111,8 @@ sets that position to +155.9°, and brings the arm back to level. It repeats to 
 *Auto-zero: pin out, drive into it, reset the encoder, back to level.*
 
 The measurement script finds thresholds. At each angle it levels the arm, turns the position loop
-off, and raises the motor duty by 0.25% every second until the arm moves 2°. That's the lift
+off, and raises the motor duty (how hard the motor is driven, as a percent of full
+power) by 0.25% every second until the arm moves 2°. That's the lift
 threshold. Lowering the duty until the arm falls gives the drop threshold.
 
 ## The prediction {#prediction}
@@ -122,8 +122,8 @@ by pressing the arm down on the scale at different duties, which gave 27.9 mN·m
 As a check, the model predicted 55.0 mN·m for the arm's own weight, and the scale read 54.4.
 
 If I run everything once unloaded and once loaded, the difference in lift threshold is the load's
-torque. I predicted that difference at six angles from 0 to 75°, said it would be within 20%, and
-committed it before the sweep.
+torque. The prediction covered six angles from 0 to 75°, with a stated tolerance of 20%, and was
+committed before the sweep.
 
 ## Measured vs. predicted {#measured-vs-predicted}
 
@@ -160,7 +160,7 @@ a cosine, comes out 22% above the prediction instead of twice it.
 *Lifting took 11.8 mN·m per percent of duty and dropping took 44.2. My stall calibration, 27.9,
 sits between them.*
 
-The stall calibration missed this because nothing was moving when I took it. With the arm pressed
+The stall calibration didn't catch this because nothing was moving when I took it. With the arm pressed
 against a scale, static friction only resists as much as it has to. At breakaway it's at its limit
 and working against the motor. It's the same gearbox in a different state, and I calibrated in one
 and measured in the other.

@@ -10,16 +10,10 @@ subtitle: Robotic Extension for Autonomous Component Handoff
 laptop running the tuning interface.*
 
 REACH is a 4-DOF robotic arm that picks up a pair of folding steel pliers and hands them to a
-person. It runs on salvaged FRC hardware, meaning parts from FIRST Robotics Competition, a high
-school league whose robots are built out of a standard ecosystem of brushless motors and CAN bus
-motor controllers, and a Raspberry Pi talks to those controllers over CAN. Three joints run
-closed-loop position control, and there is an electromagnet where a gripper would normally go.
-Control happens through a browser page served by the Pi, so the Pi itself works as a control
-station and so does any laptop on the same network, with no software installation required beyond
-a web browser. The arm only reaches positions I physically taught it, and I drive it through the
-handoff by clicking through those saved positions one at a time. The pickup and handoff ran end to
-end in testing, with the pliers lifted off a flat surface and carried to a position where I could
-take them off the magnet by hand.
+person. It's built mostly from salvaged FIRST Robotics Competition (FRC) parts, from a high school
+robotics league. A Raspberry Pi runs three joints in closed-loop position control, and an
+electromagnet takes the place of a gripper. I operate it from a web page, clicking through positions
+I taught it by hand. In testing, the pickup and handoff ran end to end.
 
 <nav class="toc" markdown="1">
 
@@ -48,7 +42,7 @@ picks the pliers up off the surface, and the arm brings them to where I can take
 
 | Spec | |
 |---|---|
-| Degrees of freedom | 4: base, shoulder, elbow, wrist, magnet |
+| Degrees of freedom | 4: base, shoulder, elbow, wrist |
 | Total reach | 41 in |
 | Motors | 3x NEO v1.1 brushless |
 | Gearing | VersaPlanetary: 50:1 base, 150:1 shoulder, 50:1 elbow |
@@ -57,26 +51,26 @@ picks the pliers up off the surface, and the arm brings them to where I can take
 
 ## Goals and constraints {#goals}
 
-I started with three goals. Closed-loop position control on every joint instead of open-loop
-jogging, which shipped. Tool handoff, meaning pick up a tool and hand it to someone, which shipped.
-And autonomy through computer vision and inverse kinematics, which I dropped about a month in.
-Vision and IK were always stretch goals, and a month into the build it was clear that getting the
-arm's own software working was going to take the entire schedule, so I cut them instead of
-half-building both. The acronym is left over from the original plan. The project also carried a
+REACH started with three goals. Two shipped: closed-loop position control on the three motor-driven
+joints, and tool handoff, meaning pick up a tool and hand it to someone. The third was autonomy
+through computer vision and inverse kinematics (working out joint angles from a target position).
+Both were stretch goals. Vision was cut about a month in, when it was clear the arm's own software
+would take the entire schedule, and IK followed in the last few days, when I needed something I
+could demo. The acronym is left over from the original plan. The project also carried a
 codename before it had a real one, DumE, after the workshop arm in Iron Man that hands Tony Stark
 his tools, which is roughly what I wanted this thing to do and is why the Pi's hostname shows up as
 DumE.local in the screenshots below.
 
-Three things constrained this project the whole way through. Everything was salvaged: the NEOs,
-the VersaPlanetary gearboxes, the SPARK MAX controllers, and the battery all came off a
-two-year-old competition robot, and a lot of the mechanical and electrical design is downstream of
-what was already on the shelf. The hardware was free, and roughly two weeks went into electrical
-problems that came with the parts rather than with my design. Print volume was the second
-constraint, since every structural part had to fit into the bed of my school's printer, a Bambu
-X1C, which decided part orientation before any load analysis did. The third was that the software
-had to stay small enough for me to debug alone, which is why it is one Python process with Flask
-and nothing else, and no ROS. I specified the architecture, chose the control approach, and did the
-mechanical sizing, the encoder calibration, and the PID and gravity compensation tuning. The
+Three things constrained this project the whole way through. Most of the hardware was salvaged: the
+NEOs, the VersaPlanetary gearboxes, and the battery came off a two-year-old competition robot, the
+SPARK MAX controllers came from the same robotics team, and a lot of the mechanical and electrical
+design is downstream of what was already on the shelf. The hardware was free, and roughly two weeks
+went into electrical problems that came with the parts rather than with my design. Print volume was
+the second constraint, since every structural part had to fit into the bed of my school's printer, a
+Bambu X1C, which decided part orientation before any load analysis did. The third was that the
+software had to stay small enough for me to debug alone, which is why it is one Python process with
+Flask and nothing else, and no ROS. I specified the architecture, chose the control approach, and
+did the mechanical sizing, the encoder calibration, and the PID and gravity compensation tuning. The
 control loop implementation was written with Claude Code against that specification, and the
 debugging was mine.
 
@@ -97,9 +91,9 @@ and the answer was the gripper. Swapping it for a single electromagnet dropped t
 with their power draw and mounting. Two of them were the gripper's fingers, and the third was in
 the wrist, which needed a pair to hold the gripper's mass according to the torque figures on the
 servo spec sheet, where the lighter magnet needs only one. It also removed grip-force tuning
-entirely. The reason I
-did it was that a magnet tolerates positional error instead of fighting it, since the base runs a
-1.5 degree deadband, and a gripper has to close on an object in a specific place while a magnet
+entirely. The main
+reason was that a magnet tolerates positioning error: the base runs a 1.5 degree deadband, and a
+gripper has to close on an object in a specific place while a magnet
 only has to touch metal. The cost is that the arm only picks up ferrous objects, and the tool it
 hands over is a pair of steel pliers.
 
@@ -160,7 +154,7 @@ so the plastic is what sets the limit. The software tracks magnet on-time and re
 automatically at three minutes.
 
 The controller is PD with no integral term, computing duty as KP times error, minus KD times
-velocity, plus KG. I left I at zero throughout, because steady-state error on these joints comes
+velocity, plus KG, the extra duty needed to hold the arm up against gravity. I left I at zero throughout, because steady-state error on these joints comes
 from mechanical backlash rather than an unmodeled constant load, and an integrator cannot remove
 backlash. Gravity gets handled by the feedforward term instead.
 
@@ -227,7 +221,7 @@ blocked remote access.
 
 ### The shoulder overran and broke its mount.
 
-The single biggest catastrophe in this project was when the shoulder joint swung well past where it
+The biggest failure in this project came when the shoulder joint swung well past where it
 should have stopped and broke its own mount. This happened in the early phases of developing
 position control, and it came down to three problems that would each have been survivable on their
 own. The first was that encoder readings coming through the SPARK MAX and the sparkCAN library were
@@ -273,7 +267,7 @@ work, and they were on 26 when I started. The bigger problem was the controllers
 pulled spares off a two year old competition robot that had never run brushless motors, which meant
 they were configured for brushed mode, and I could not switch them because my computer will not run
 the old version of REV Hardware Client that is required to do it. I spent a long time trying to
-work around that before eventually buying new controllers. Two other units had electrical contact
+work around that before eventually getting replacements from the robotics team. Two other units had electrical contact
 problems, most likely from FOD during competition and then sitting untouched for two years. What
 made all of this slow was that I could not trust the status light lookup table to tell me which
 failure I was looking at, so a configuration problem, a contact problem, and a bad motor all
@@ -297,20 +291,13 @@ Whatever the magnet is carrying is not heavy enough to change that meaningfully.
 
 ## What didn't ship {#what-didnt-ship}
 
-Computer vision got cut about a month in, and it got further than I remembered. I had a working HSV
-threshold pipeline that converted to HSV, thresholded on a red-orange band, found contours,
-filtered by area, and returned centroids. The first pass was too sensitive, so I built a tuner with
-six sliders for adjusting the thresholds against real lighting, and then I tuned it, never wrote
-the values down, and never came back to it. Nothing about it was blocked technically, and I cut it
-because about a month in it was clear that getting the arm's own software working was going to take
-the whole schedule, so I dropped it rather than half-build it and left it as something to pick up
-over the summer if I was still interested. The webcam still appears in the wiring diagram above,
+Computer vision got cut about a month in, when it was clear that getting the arm's own software
+working was going to take the whole schedule. The webcam still appears in the wiring diagram above,
 which is where the plan for it stopped.
 
-Inverse kinematics got cut in the last two weeks. The solver was written and visualized in
-matplotlib during the design phase, and it never ran on the arm. IK survived longer than vision
-because it still looked necessary, and it died the moment I realized I only had to optimize for the
-demo, which is the same realization that produced the electromagnet swap. The demo needs the arm to
+Inverse kinematics got cut in the last few days. The solver was written and visualized in
+matplotlib during the design phase, and it never ran on the arm. I cut it for time: the presentation
+was days away and I needed something I could demo, so I used set positions instead. The demo needs the arm to
 reach three specific places, and three taught positions do that. What shipped instead is HOME,
 PICKUP, and HANDOFF, captured by physically moving the arm and saving the joint angles.
 
@@ -319,7 +306,7 @@ needs accurate positioning, and with an inch of lateral error, hand-taught poses
 been repeatable enough to grip anything, while a flat magnet face against a flat steel face absorbs
 that error completely. Slop tolerance was one of the reasons I swapped to the magnet, so that part
 was not an accident, but I did not see the second-order effect at the time. Choosing an end
-effector that forgives positioning error is what made it possible, two weeks later, to delete IK
+effector that forgives positioning error is what made it possible, in the last few days, to drop IK
 entirely.
 
 ## What I'd do differently {#what-id-do-differently}
@@ -345,7 +332,7 @@ going back.
 
 The thing I would actually tell someone starting a project like this is to work backwards from the
 deliverable. I spent the early months building this like a tree from the roots up, doing Pi setup,
-CAN plumbing, a vision pipeline, and an IK solver, each one because it seemed like a part that a
+CAN plumbing, and an IK solver, each one because it seemed like a part that a
 complete robotic arm ought to have. The goal was a capstone presentation. I should have asked what
 the presentation needed and built only that, and I did not do it until the last two weeks. Both of
 the decisions that made this project work, the electromagnet and the KG table, came out of finally
